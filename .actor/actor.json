@@ -1,0 +1,14 @@
+{
+  "actorSpecification": 1,
+  "name": "sec-factpack-mcp",
+  "title": "SEC Fact-Pack MCP Server & Financial Analyzer",
+  "description": "Deterministic SEC EDGAR XBRL financial fact packs, reverse-DCF implied growth, falsifiable thesis claim monitoring, and 10-K/10-Q section extraction with full provenance. Runs as an Apify Standby MCP server or Batch Actor.",
+  "version": "0.1",
+  "usesStandbyMode": true,
+  "minMemoryMbytes": 512,
+  "maxMemoryMbytes": 1024,
+  "dockerfile": "../Dockerfile",
+  "readme": "../README.md",
+  "input": "./input_schema.json",
+  "webServerMcpPath": "/mcp"
+}

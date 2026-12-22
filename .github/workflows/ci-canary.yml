@@ -1,0 +1,79 @@
+name: CI & Daily SEC EDGAR Canary
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    # Daily canary smoke test at 13:00 UTC (09:00 EDT / 08:00 EST)
+    - cron: "0 13 * * *"
+  workflow_dispatch:
+
+jobs:
+  unit-tests:
+    name: Unit & Integration Tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.13
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Run pytest suite
+        run: pytest -q
+
+  edgar-canary:
+    name: Live SEC EDGAR Canary Smoke Check
+    runs-on: ubuntu-latest
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.13
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Smoke test live Fact Pack for AAPL
+        env:
+          SEC_EDGAR_USER_AGENT: "sec-factpack-mcp-canary/0.1.0 (ci-canary@sec-factpack-mcp.local)"
+        run: |
+          python - <<'PY'
+          import asyncio
+          from src.service import FactPackService
+
+          async def main() -> None:
+              svc = FactPackService()
+              try:
+                  pack = await svc.get_company_fact_pack(ticker="AAPL")
+                  assert pack.meta.ticker == "AAPL", f"Unexpected ticker: {pack.meta.ticker}"
+                  assert pack.meta.cik, "Missing CIK"
+                  assert len(pack.annual_series) >= 3, f"Too few annual points: {len(pack.annual_series)}"
+                  assert pack.financial_quality.revenue_ttm.value is not None, "Missing revenue_ttm"
+                  print(
+                      f"Canary OK: {pack.meta.company_name} ({pack.meta.ticker}) "
+                      f"fact_pack_id={pack.meta.fact_pack_id} "
+                      f"revenue_ttm={pack.financial_quality.revenue_ttm.value:,.0f}"
+                  )
+              finally:
+                  await svc.aclose()
+
+          asyncio.run(main())
+          PY

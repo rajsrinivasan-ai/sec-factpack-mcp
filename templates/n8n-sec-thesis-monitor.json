@@ -1,0 +1,221 @@
+{
+  "name": "SEC Fact-Pack Weekly Thesis Monitor (Resend Alerts)",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "weeksInterval": 1,
+              "triggerAtDay": [
+                1
+              ],
+              "triggerAtHour": 8,
+              "triggerAtMinute": 0
+            }
+          ]
+        }
+      },
+      "id": "a1b2c3d4-0001-4000-8000-000000000001",
+      "name": "Weekly Schedule Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        240,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Configure your monitored equities and machine-checkable falsifiable claims.\n// Supported metrics match FactPack.supported_claim_metrics:\n// roic_5y_avg, roic_5y_min, fcf_margin_5y_avg, fcf_margin_stdev,\n// gross_margin_ttm, gross_margin_5y_avg, operating_margin_ttm,\n// revenue_cagr_5y, revenue_yoy_ttm, max_revenue_drawdown_10y,\n// net_debt_to_ebitda, interest_coverage, share_count_change_5y,\n// revenue_ttm, fcf_ttm, ebitda_ttm\nconst watchlist = [\n  {\n    ticker: \"AAPL\",\n    thesis_name: \"Apple Capital Efficiency & Cash Generation\",\n    claims: [\n      {\n        id: \"aapl_roic\",\n        claim: \"5Y average ROIC stays at or above 25%\",\n        metric: \"roic_5y_avg\",\n        operator: \">=\",\n        threshold: 0.25,\n        window: \"5y_avg\",\n        on_breach: \"invalidate\",\n        rationale: \"Ecosystem lock-in should sustain superior capital returns.\"\n      },\n      {\n        id: \"aapl_fcf_margin\",\n        claim: \"5Y average FCF margin remains at or above 20%\",\n        metric: \"fcf_margin_5y_avg\",\n        operator: \">=\",\n        threshold: 0.20,\n        window: \"5y_avg\",\n        on_breach: \"review\",\n        rationale: \"Services mix should support durable free cash flow conversion.\"\n      },\n      {\n        id: \"aapl_leverage\",\n        claim: \"Net Debt / EBITDA remains below 1.5x\",\n        metric: \"net_debt_to_ebitda\",\n        operator: \"<=\",\n        threshold: 1.5,\n        window: \"ttm\",\n        on_breach: \"review\",\n        rationale: \"Conservative leverage preserves buyback capacity.\"\n      }\n    ]\n  },\n  {\n    ticker: \"MSFT\",\n    thesis_name: \"Microsoft Cloud Margin & Growth Durability\",\n    claims: [\n      {\n        id: \"msft_gross_margin\",\n        claim: \"TTM gross margin holds at or above 65%\",\n        metric: \"gross_margin_ttm\",\n        operator: \">=\",\n        threshold: 0.65,\n        window: \"ttm\",\n        on_breach: \"review\",\n        rationale: \"AI capex depreciation should not structurally erode gross margin.\"\n      },\n      {\n        id: \"msft_rev_growth\",\n        claim: \"TTM revenue YoY growth stays positive (>= 5%)\",\n        metric: \"revenue_yoy_ttm\",\n        operator: \">=\",\n        threshold: 0.05,\n        window: \"ttm\",\n        on_breach: \"invalidate\",\n        rationale: \"Enterprise cloud expansion drives core compounding thesis.\"\n      }\n    ]\n  }\n];\n\nreturn watchlist.map((item) => ({ json: item }));"
+      },
+      "id": "a1b2c3d4-0002-4000-8000-000000000002",
+      "name": "Watchlist Config",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/YOUR_APIFY_USERNAME~sec-factpack-mcp/run-sync-get-dataset-items",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "token",
+              "value": "={{ $env.APIFY_API_TOKEN }}"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ mode: 'verify_claims', tickers: [$json.ticker], claims: $json.claims }) }}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "a1b2c3d4-0003-4000-8000-000000000003",
+      "name": "Run SEC Fact-Pack Actor",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        740,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-overall-status",
+              "leftValue": "={{ $json.overall_status }}",
+              "rightValue": "active",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "a1b2c3d4-0004-4000-8000-000000000004",
+      "name": "Filter Non-Active Theses",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1000,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const report = $json;\nconst statusBadge = {\n  invalidated: '#dc2626',\n  review_required: '#d97706',\n  incomplete_data: '#4b5563'\n}[report.overall_status] || '#1f2937';\n\nconst escapeHtml = (val) => String(val ?? '')\n  .replace(/&/g, '&amp;')\n  .replace(/</g, '&lt;')\n  .replace(/>/g, '&gt;')\n  .replace(/\"/g, '&quot;');\n\nconst rows = (report.results || []).map((r) => {\n  const rowBg = r.status === 'pass' ? '#f0fdf4' : (r.status === 'breach_invalidate' ? '#fef2f2' : '#fffbeb');\n  const obs = r.observed_value === null || r.observed_value === undefined ? 'N/A' : Number(r.observed_value).toFixed(4);\n  const thr = Number(r.threshold).toFixed(4);\n  const prov = r.provenance ? `${r.provenance.source || ''}${r.provenance.tag ? ' / ' + r.provenance.tag : ''}${r.provenance.filed ? ' (filed ' + r.provenance.filed + ')' : ''}` : 'N/A';\n  return `\n    <tr style=\"background:${rowBg};\">\n      <td style=\"padding:8px;border:1px solid #e5e7eb;font-family:monospace;\">${escapeHtml(r.id)}</td>\n      <td style=\"padding:8px;border:1px solid #e5e7eb;font-family:monospace;\">${escapeHtml(r.metric)}</td>\n      <td style=\"padding:8px;border:1px solid #e5e7eb;\">${escapeHtml(r.operator)} ${thr}</td>\n      <td style=\"padding:8px;border:1px solid #e5e7eb;font-weight:bold;\">${obs}</td>\n      <td style=\"padding:8px;border:1px solid #e5e7eb;font-weight:bold;\">${escapeHtml(r.status)}</td>\n      <td style=\"padding:8px;border:1px solid #e5e7eb;font-size:12px;color:#4b5563;\">${escapeHtml(prov)}</td>\n    </tr>`;\n}).join('');\n\nconst html = `\n<div style=\"font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;max-width:760px;margin:0 auto;color:#111827;\">\n  <h2 style=\"margin-bottom:4px;\">SEC Thesis Alert: ${escapeHtml(report.ticker)} (${escapeHtml(report.company_name)})</h2>\n  <p style=\"margin-top:0;color:#4b5563;font-size:14px;\">\n    Status: <span style=\"display:inline-block;padding:2px 8px;border-radius:4px;background:${statusBadge};color:#ffffff;font-weight:600;text-transform:uppercase;\">${escapeHtml(report.overall_status)}</span>\n    &nbsp;|&nbsp; As Of: <strong>${escapeHtml(report.as_of)}</strong>\n    &nbsp;|&nbsp; Fact Pack ID: <code>${escapeHtml(report.fact_pack_id)}</code>\n  </p>\n  <p style=\"font-size:14px;\">\n    Passed: <strong>${report.passed_count ?? 0}</strong> &nbsp;|&nbsp;\n    Breach (Review): <strong>${report.breached_review_count ?? 0}</strong> &nbsp;|&nbsp;\n    Breach (Invalidate): <strong>${report.breached_invalidate_count ?? 0}</strong> &nbsp;|&nbsp;\n    Unavailable: <strong>${report.unavailable_count ?? 0}</strong>\n  </p>\n  <table style=\"width:100%;border-collapse:collapse;font-size:13px;margin-top:12px;\">\n    <thead>\n      <tr style=\"background:#f3f4f6;text-align:left;\">\n        <th style=\"padding:8px;border:1px solid #e5e7eb;\">Claim ID</th>\n        <th style=\"padding:8px;border:1px solid #e5e7eb;\">Metric</th>\n        <th style=\"padding:8px;border:1px solid #e5e7eb;\">Rule</th>\n        <th style=\"padding:8px;border:1px solid #e5e7eb;\">Observed</th>\n        <th style=\"padding:8px;border:1px solid #e5e7eb;\">Status</th>\n        <th style=\"padding:8px;border:1px solid #e5e7eb;\">SEC Provenance</th>\n      </tr>\n    </thead>\n    <tbody>${rows}</tbody>\n  </table>\n  <p style=\"margin-top:16px;font-size:11px;color:#6b7280;border-top:1px solid #e5e7eb;padding-top:10px;\">\n    ${escapeHtml(report.disclaimer || 'Impersonal SEC EDGAR data extraction for informational and research purposes only. Not investment advice.')}\n  </p>\n</div>`;\n\nreturn [{\n  json: {\n    ticker: report.ticker,\n    overall_status: report.overall_status,\n    subject: `[SEC Thesis ${String(report.overall_status).toUpperCase()}] ${report.ticker} (${report.company_name})`,\n    html\n  }\n}];"
+      },
+      "id": "a1b2c3d4-0005-4000-8000-000000000005",
+      "name": "Format Breach Alert Email",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1260,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.resend.com/emails",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.RESEND_API_KEY }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ from: $env.ALERT_FROM_EMAIL || 'SEC Monitor <alerts@yourdomain.com>', to: [$env.ALERT_TO_EMAIL || 'analyst@yourdomain.com'], subject: $json.subject, html: $json.html }) }}",
+        "options": {}
+      },
+      "id": "a1b2c3d4-0006-4000-8000-000000000006",
+      "name": "Send Breach Alert (Resend)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1520,
+        240
+      ]
+    }
+  ],
+  "connections": {
+    "Weekly Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Watchlist Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Watchlist Config": {
+      "main": [
+        [
+          {
+            "node": "Run SEC Fact-Pack Actor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run SEC Fact-Pack Actor": {
+      "main": [
+        [
+          {
+            "node": "Filter Non-Active Theses",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter Non-Active Theses": {
+      "main": [
+        [
+          {
+            "node": "Format Breach Alert Email",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Format Breach Alert Email": {
+      "main": [
+        [
+          {
+            "node": "Send Breach Alert (Resend)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "00000000-0000-4000-8000-000000000001",
+  "pinData": {}
+}

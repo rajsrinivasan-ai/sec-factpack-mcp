@@ -1,0 +1,156 @@
+{
+  "title": "SEC Fact-Pack MCP & Batch Analyzer Input",
+  "description": "Configure batch runs for SEC EDGAR Fact Packs, falsifiable thesis claim verification, 10-K/10-Q section extraction, filing discovery, or multi-company comparison. For live AI agent integrations, connect directly to the Standby MCP endpoint at /mcp.",
+  "type": "object",
+  "schemaVersion": 1,
+  "properties": {
+    "mode": {
+      "title": "Operation Mode",
+      "type": "string",
+      "description": "Choose which deterministic SEC EDGAR analysis to execute.",
+      "editor": "select",
+      "default": "fact_pack",
+      "enum": [
+        "fact_pack",
+        "verify_claims",
+        "filing_section",
+        "list_filings",
+        "compare_companies"
+      ],
+      "enumTitles": [
+        "Company Fact Pack (10Y XBRL + Quality Metrics + Valuation)",
+        "Verify Falsifiable Thesis Claims",
+        "Extract 10-K / 10-Q Filing Section",
+        "List Recent SEC Filings",
+        "Compare Multiple Companies Side-by-Side"
+      ]
+    },
+    "tickers": {
+      "title": "Stock Tickers",
+      "type": "array",
+      "description": "One or more US public equity tickers (e.g. AAPL, MSFT, NVDA). Multiple tickers are processed individually in fact_pack/filing/claims modes or side-by-side in compare_companies mode.",
+      "editor": "stringList",
+      "default": [
+        "AAPL"
+      ],
+      "prefill": [
+        "AAPL"
+      ]
+    },
+    "as_of": {
+      "title": "Point-in-Time Cutoff Date (as_of)",
+      "type": "string",
+      "description": "Optional YYYY-MM-DD cutoff date. Only SEC filings submitted on or before this date are used (eliminates look-ahead bias for backtesting and historical thesis audits).",
+      "editor": "textfield",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "share_price": {
+      "title": "Share Price (USD)",
+      "type": "number",
+      "description": "Optional current or historical share price in USD (used in fact_pack mode to compute Market Cap, Enterprise Value, EV/EBIT, FCF Yield, and Reverse-DCF implied FCF growth).",
+      "editor": "number",
+      "minimum": 0.01
+    },
+    "wacc": {
+      "title": "Discount Rate / WACC",
+      "type": "number",
+      "description": "Discount rate (decimal) for the deterministic Reverse-DCF calculation in fact_pack mode (default: 0.10 = 10%).",
+      "editor": "number",
+      "default": 0.1,
+      "minimum": 0.02,
+      "maximum": 0.35
+    },
+    "terminal_growth": {
+      "title": "Terminal Growth Rate",
+      "type": "number",
+      "description": "Long-run terminal FCF growth rate (decimal) for Reverse-DCF (default: 0.025 = 2.5%). Must be lower than WACC.",
+      "editor": "number",
+      "default": 0.025,
+      "minimum": -0.02,
+      "maximum": 0.08
+    },
+    "form": {
+      "title": "SEC Filing Form (filing_section mode)",
+      "type": "string",
+      "description": "Target SEC form type for section extraction.",
+      "editor": "select",
+      "default": "10-K",
+      "enum": [
+        "10-K",
+        "10-Q"
+      ],
+      "enumTitles": [
+        "Form 10-K (Annual Report)",
+        "Form 10-Q (Quarterly Report)"
+      ]
+    },
+    "section": {
+      "title": "Filing Section Item (filing_section mode)",
+      "type": "string",
+      "description": "Item number to extract (e.g. '1' Business, '1A' Risk Factors, '7' MD&A, '7A' Market Risk, '8' Financial Statements for 10-K; '2' MD&A or '1A' Risk Factors for 10-Q).",
+      "editor": "textfield",
+      "default": "1A"
+    },
+    "max_chars": {
+      "title": "Max Section Characters (filing_section mode)",
+      "type": "integer",
+      "description": "Maximum number of characters returned from the extracted section text.",
+      "editor": "number",
+      "default": 25000,
+      "minimum": 1000,
+      "maximum": 100000
+    },
+    "forms": {
+      "title": "Form Filter (list_filings mode)",
+      "type": "array",
+      "description": "Optional list of SEC form types to include when listing recent filings (e.g. 10-K, 10-Q, 8-K, DEF 14A).",
+      "editor": "stringList",
+      "default": [
+        "10-K",
+        "10-Q",
+        "8-K"
+      ]
+    },
+    "limit": {
+      "title": "Max Filings Returned (list_filings mode)",
+      "type": "integer",
+      "description": "Maximum number of filing records returned per ticker in list_filings mode.",
+      "editor": "number",
+      "default": 10,
+      "minimum": 1,
+      "maximum": 50
+    },
+    "claims": {
+      "title": "Falsifiable Claims (verify_claims mode)",
+      "type": "array",
+      "description": "Array of machine-checkable thesis claims to evaluate against deterministic SEC Fact Pack metrics. Supported operators: '>=', '<=', '>', '<', '=='.",
+      "editor": "json",
+      "prefill": [
+        {
+          "id": "fc_roic",
+          "claim": "5-year average ROIC remains above 20%",
+          "metric": "roic_5y_avg",
+          "operator": ">=",
+          "threshold": 0.2,
+          "window": "5y_avg",
+          "on_breach": "invalidate",
+          "rationale": "Sustained high return on invested capital underpins moat durability."
+        },
+        {
+          "id": "fc_leverage",
+          "claim": "Net Debt / EBITDA stays below 2.0x",
+          "metric": "net_debt_to_ebitda",
+          "operator": "<=",
+          "threshold": 2.0,
+          "window": "ttm",
+          "on_breach": "review",
+          "rationale": "Conservative balance sheet protects downside."
+        }
+      ]
+    }
+  },
+  "required": [
+    "mode",
+    "tickers"
+  ]
+}

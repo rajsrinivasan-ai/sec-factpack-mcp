@@ -1,0 +1,27 @@
+{
+  "fact-pack": {
+    "eventTitle": "Generate SEC Company Fact Pack",
+    "eventDescription": "Full deterministic 10-year XBRL financial history, TTM quality metrics, optional Reverse-DCF valuation, and per-metric SEC provenance.",
+    "eventPriceUsd": 0.05
+  },
+  "claim-verify": {
+    "eventTitle": "Verify Falsifiable Thesis Claims",
+    "eventDescription": "Deterministic evaluation of user-defined thesis claims against SEC EDGAR Fact Pack metrics with breach classification and provenance.",
+    "eventPriceUsd": 0.02
+  },
+  "filing-section": {
+    "eventTitle": "Extract SEC 10-K / 10-Q Filing Section",
+    "eventDescription": "Clean text extraction of a targeted 10-K or 10-Q section (e.g., Item 1A Risk Factors or Item 7 MD&A) with exact SEC accession citation.",
+    "eventPriceUsd": 0.03
+  },
+  "filing-list": {
+    "eventTitle": "List Recent SEC Filings",
+    "eventDescription": "Filtered discovery of recent SEC EDGAR filings with filing dates, accession numbers, and direct EDGAR URLs.",
+    "eventPriceUsd": 0.005
+  },
+  "company-compare": {
+    "eventTitle": "Compare Companies Side-by-Side",
+    "eventDescription": "Multi-company deterministic financial quality comparison table sourced directly from SEC EDGAR XBRL.",
+    "eventPriceUsd": 0.08
+  }
+}
