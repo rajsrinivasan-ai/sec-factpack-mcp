@@ -1,0 +1,26 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.rajsrinivasan-ai/sec-factpack-mcp",
+  "title": "SEC Fact-Pack MCP Server & Financial Analyzer",
+  "description": "Deterministic SEC EDGAR XBRL financial fact packs, Reverse-DCF implied growth, falsifiable thesis claim monitoring, and 10-K/10-Q section extraction with full filing provenance.",
+  "websiteUrl": "https://apify.com/raj_smb/sec-factpack-mcp",
+  "repository": {
+    "url": "https://github.com/rajsrinivasan-ai/sec-factpack-mcp",
+    "source": "github"
+  },
+  "version": "0.1.0",
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://raj-smb--sec-factpack-mcp.apify.actor/mcp",
+      "headers": [
+        {
+          "name": "Authorization",
+          "description": "Apify API token in format: Bearer apify_api_...",
+          "isRequired": true,
+          "isSecret": true
+        }
+      ]
+    }
+  ]
+}

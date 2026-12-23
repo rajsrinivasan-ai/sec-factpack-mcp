@@ -152,6 +152,38 @@
         1520,
         240
       ]
+    },
+    {
+      "parameters": {
+        "content": "## SEC Fact-Pack Weekly Thesis Monitor\n\n**What it does:**\n1. Runs every Monday at 08:00 via Schedule Trigger.\n2. Loops through your tickers & machine-checkable claims (`roic_5y_avg`, `fcf_margin_5y_avg`, `gross_margin_ttm`, `net_debt_to_ebitda`, etc.).\n3. Calls the **SEC Fact-Pack Apify Actor** (`raj_smb/sec-factpack-mcp`) to evaluate claims deterministically against official SEC EDGAR XBRL filings (zero LLM math hallucinations).\n4. Only sends a formatted HTML alert via **Resend** when `overall_status != active`.\n\n*Impersonal SEC EDGAR data extraction only — not investment advice.*",
+        "height": 260,
+        "width": 440,
+        "color": 4
+      },
+      "id": "a1b2c3d4-0007-4000-8000-000000000007",
+      "name": "Overview Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        240,
+        10
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Quick Setup (2 Minutes)\n\nSet these 4 n8n environment variables before activating:\n- `APIFY_API_TOKEN` — From Apify Console -> Settings -> API & Integrations\n- `RESEND_API_KEY` — From Resend Dashboard -> API Keys\n- `ALERT_FROM_EMAIL` — Verified sender (e.g. `SEC Monitor <alerts@yourdomain.com>`)\n- `ALERT_TO_EMAIL` — Recipient email for breach alerts\n\nEdit your tickers and thresholds inside **Watchlist Config**.",
+        "height": 240,
+        "width": 440,
+        "color": 6
+      },
+      "id": "a1b2c3d4-0008-4000-8000-000000000008",
+      "name": "Setup Instructions",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        740,
+        10
+      ]
     }
   ],
   "connections": {
