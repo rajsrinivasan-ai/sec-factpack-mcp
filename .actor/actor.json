@@ -10,6 +10,10 @@
   "dockerfile": "../Dockerfile",
   "readme": "../README.md",
   "input": "./input_schema.json",
+  "output": "./output_schema.json",
+  "storages": {
+    "dataset": "./dataset_schema.json"
+  },
   "webServerMcpPath": "/mcp",
   "environmentVariables": {
     "SEC_EDGAR_USER_AGENT": "FactPackMCP/0.1 (raj@thesisquant.io)"

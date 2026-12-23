@@ -1,0 +1,36 @@
+{
+  "actorSpecification": 1,
+  "fields": {},
+  "views": {
+    "overview": {
+      "title": "Overview",
+      "transformation": {
+        "fields": [
+          "meta.ticker",
+          "meta.company_name",
+          "meta.fact_pack_id",
+          "meta.as_of",
+          "financial_quality.revenue_ttm.value",
+          "financial_quality.roic_5y_avg.value",
+          "financial_quality.fcf_margin_5y_avg.value",
+          "valuation.reverse_dcf_implied_growth.value",
+          "overall_status"
+        ]
+      },
+      "display": {
+        "component": "table",
+        "properties": {
+          "meta.ticker": { "label": "Ticker", "format": "text" },
+          "meta.company_name": { "label": "Company", "format": "text" },
+          "meta.fact_pack_id": { "label": "Fact Pack ID", "format": "text" },
+          "meta.as_of": { "label": "As Of", "format": "text" },
+          "financial_quality.revenue_ttm.value": { "label": "Revenue TTM", "format": "number" },
+          "financial_quality.roic_5y_avg.value": { "label": "ROIC 5Y Avg", "format": "number" },
+          "financial_quality.fcf_margin_5y_avg.value": { "label": "FCF Margin 5Y Avg", "format": "number" },
+          "valuation.reverse_dcf_implied_growth.value": { "label": "Reverse DCF Growth", "format": "number" },
+          "overall_status": { "label": "Claim Status", "format": "text" }
+        }
+      }
+    }
+  }
+}

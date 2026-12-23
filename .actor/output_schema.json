@@ -1,0 +1,14 @@
+{
+  "actorOutputSchemaVersion": 1,
+  "title": "SEC Fact-Pack MCP Output",
+  "description": "Deterministic SEC EDGAR XBRL Fact Packs, claim verification reports, 10-K/10-Q section extracts, and company comparisons stored in the default dataset.",
+  "type": "object",
+  "properties": {
+    "results": {
+      "type": "string",
+      "title": "SEC Fact-Pack Results",
+      "description": "Structured JSON results pushed to the default Apify dataset for each requested ticker or comparison.",
+      "template": "{{links.apiDefaultDatasetUrl}}/items"
+    }
+  }
+}
