@@ -1,5 +1,5 @@
 {
-  "name": "SEC Fact-Pack Weekly Thesis Monitor (Resend Alerts)",
+  "name": "Automated SEC Financial Thesis Monitor, 10-K Risk Deep-Dive & Audit Ledger",
   "nodes": [
     {
       "parameters": {
@@ -17,26 +17,76 @@
           ]
         }
       },
-      "id": "a1b2c3d4-0001-4000-8000-000000000001",
+      "id": "b1000001-0001-4000-8000-000000000001",
       "name": "Weekly Schedule Trigger",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
       "position": [
-        240,
-        300
+        180,
+        360
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "b1000001-0002-4000-8000-000000000002",
+      "name": "Manual Run Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        180,
+        540
       ]
     },
     {
       "parameters": {
-        "jsCode": "// Configure your monitored equities and machine-checkable falsifiable claims.\n// Supported metrics match FactPack.supported_claim_metrics:\n// roic_5y_avg, roic_5y_min, fcf_margin_5y_avg, fcf_margin_stdev,\n// gross_margin_ttm, gross_margin_5y_avg, operating_margin_ttm,\n// revenue_cagr_5y, revenue_yoy_ttm, max_revenue_drawdown_10y,\n// net_debt_to_ebitda, interest_coverage, share_count_change_5y,\n// revenue_ttm, fcf_ttm, ebitda_ttm\nconst watchlist = [\n  {\n    ticker: \"AAPL\",\n    thesis_name: \"Apple Capital Efficiency & Cash Generation\",\n    claims: [\n      {\n        id: \"aapl_roic\",\n        claim: \"5Y average ROIC stays at or above 25%\",\n        metric: \"roic_5y_avg\",\n        operator: \">=\",\n        threshold: 0.25,\n        window: \"5y_avg\",\n        on_breach: \"invalidate\",\n        rationale: \"Ecosystem lock-in should sustain superior capital returns.\"\n      },\n      {\n        id: \"aapl_fcf_margin\",\n        claim: \"5Y average FCF margin remains at or above 20%\",\n        metric: \"fcf_margin_5y_avg\",\n        operator: \">=\",\n        threshold: 0.20,\n        window: \"5y_avg\",\n        on_breach: \"review\",\n        rationale: \"Services mix should support durable free cash flow conversion.\"\n      },\n      {\n        id: \"aapl_leverage\",\n        claim: \"Net Debt / EBITDA remains below 1.5x\",\n        metric: \"net_debt_to_ebitda\",\n        operator: \"<=\",\n        threshold: 1.5,\n        window: \"ttm\",\n        on_breach: \"review\",\n        rationale: \"Conservative leverage preserves buyback capacity.\"\n      }\n    ]\n  },\n  {\n    ticker: \"MSFT\",\n    thesis_name: \"Microsoft Cloud Margin & Growth Durability\",\n    claims: [\n      {\n        id: \"msft_gross_margin\",\n        claim: \"TTM gross margin holds at or above 65%\",\n        metric: \"gross_margin_ttm\",\n        operator: \">=\",\n        threshold: 0.65,\n        window: \"ttm\",\n        on_breach: \"review\",\n        rationale: \"AI capex depreciation should not structurally erode gross margin.\"\n      },\n      {\n        id: \"msft_rev_growth\",\n        claim: \"TTM revenue YoY growth stays positive (>= 5%)\",\n        metric: \"revenue_yoy_ttm\",\n        operator: \">=\",\n        threshold: 0.05,\n        window: \"ttm\",\n        on_breach: \"invalidate\",\n        rationale: \"Enterprise cloud expansion drives core compounding thesis.\"\n      }\n    ]\n  }\n];\n\nreturn watchlist.map((item) => ({ json: item }));"
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $env.WATCHLIST_SHEET_ID || 'REPLACE_WITH_GOOGLE_SHEET_ID' }}",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Watchlist",
+          "mode": "name"
+        },
+        "options": {}
       },
-      "id": "a1b2c3d4-0002-4000-8000-000000000002",
+      "id": "b1000001-0003-4000-8000-000000000003",
+      "name": "Read Watchlist (Google Sheets)",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        420,
+        440
+      ],
+      "continueOnFail": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// Parses rows from the Google Sheet 'Watchlist' tab (columns: ticker, thesis_name, claims_json, active).\n// If the sheet is empty or not yet connected during initial testing, falls back to a clean 2-company sample.\n// Supported deterministic SEC Fact-Pack metrics:\n// roic_5y_avg, roic_5y_min, fcf_margin_5y_avg, fcf_margin_stdev,\n// gross_margin_ttm, gross_margin_5y_avg, operating_margin_ttm,\n// revenue_cagr_5y, revenue_yoy_ttm, max_revenue_drawdown_10y,\n// net_debt_to_ebitda, interest_coverage, share_count_change_5y,\n// revenue_ttm, fcf_ttm, ebitda_ttm\nconst defaultWatchlist = [\n  {\n    ticker: \"AAPL\",\n    thesis_name: \"Apple Capital Efficiency & Services Cash Flow\",\n    claims: [\n      {\n        id: \"aapl_roic\",\n        claim: \"5Y average ROIC stays at or above 25%\",\n        metric: \"roic_5y_avg\",\n        operator: \">=\",\n        threshold: 0.25,\n        window: \"5y_avg\",\n        on_breach: \"invalidate\",\n        rationale: \"Ecosystem lock-in should sustain high return on invested capital.\"\n      },\n      {\n        id: \"aapl_fcf_margin\",\n        claim: \"5Y average FCF margin remains at or above 20%\",\n        metric: \"fcf_margin_5y_avg\",\n        operator: \">=\",\n        threshold: 0.20,\n        window: \"5y_avg\",\n        on_breach: \"review\",\n        rationale: \"Services mix should protect durable free cash flow conversion.\"\n      },\n      {\n        id: \"aapl_leverage\",\n        claim: \"Net Debt / EBITDA remains below 1.5x\",\n        metric: \"net_debt_to_ebitda\",\n        operator: \"<=\",\n        threshold: 1.5,\n        window: \"ttm\",\n        on_breach: \"review\",\n        rationale: \"Conservative leverage preserves share buyback capacity.\"\n      }\n    ]\n  },\n  {\n    ticker: \"MSFT\",\n    thesis_name: \"Microsoft Cloud Margin & Growth Durability\",\n    claims: [\n      {\n        id: \"msft_gross_margin\",\n        claim: \"TTM gross margin holds at or above 65%\",\n        metric: \"gross_margin_ttm\",\n        operator: \">=\",\n        threshold: 0.65,\n        window: \"ttm\",\n        on_breach: \"review\",\n        rationale: \"AI infrastructure capex should not structurally erode gross margin.\"\n      },\n      {\n        id: \"msft_rev_growth\",\n        claim: \"TTM revenue YoY growth stays at or above 5%\",\n        metric: \"revenue_yoy_ttm\",\n        operator: \">=\",\n        threshold: 0.05,\n        window: \"ttm\",\n        on_breach: \"invalidate\",\n        rationale: \"Enterprise cloud expansion drives core compounding thesis.\"\n      }\n    ]\n  }\n];\n\nconst incoming = $input.all().map((i) => i.json).filter((row) => row && row.ticker && !row.error);\n\nif (incoming.length === 0) {\n  return defaultWatchlist.map((item) => ({ json: item }));\n}\n\nconst parsed = [];\nfor (const row of incoming) {\n  const isActive = String(row.active ?? 'true').toLowerCase() !== 'false';\n  if (!isActive) continue;\n  const ticker = String(row.ticker).trim().toUpperCase();\n  if (!ticker) continue;\n\n  let claims = [];\n  try {\n    claims = typeof row.claims_json === 'string' ? JSON.parse(row.claims_json) : (row.claims || []);\n  } catch (_err) {\n    continue;\n  }\n  if (!Array.isArray(claims) || claims.length === 0) continue;\n\n  parsed.push({\n    json: {\n      ticker,\n      thesis_name: String(row.thesis_name || `${ticker} Fundamental Thesis`).trim(),\n      claims\n    }\n  });\n}\n\nreturn parsed.length > 0 ? parsed : defaultWatchlist.map((item) => ({ json: item }));"
+      },
+      "id": "b1000001-0004-4000-8000-000000000004",
       "name": "Watchlist Config",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        480,
-        300
+        660,
+        440
+      ]
+    },
+    {
+      "parameters": {
+        "batchSize": 1,
+        "options": {}
+      },
+      "id": "b1000001-0005-4000-8000-000000000005",
+      "name": "Loop Over Tickers",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        900,
+        440
       ]
     },
     {
@@ -68,13 +118,208 @@
           "timeout": 120000
         }
       },
-      "id": "a1b2c3d4-0003-4000-8000-000000000003",
+      "id": "b1000001-0006-4000-8000-000000000006",
       "name": "Run SEC Fact-Pack Actor",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        740,
-        300
+        1160,
+        440
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $env.WATCHLIST_SHEET_ID || 'REPLACE_WITH_GOOGLE_SHEET_ID' }}",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Audit_Errors",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "timestamp": "={{ $now.toISO() }}",
+            "ticker": "={{ $('Loop Over Tickers').item.json.ticker }}",
+            "error_message": "={{ $json.error?.message || $json.message || 'Unknown Apify/SEC request error' }}"
+          }
+        },
+        "options": {}
+      },
+      "id": "b1000001-0007-4000-8000-000000000007",
+      "name": "Log Failed Audit (Google Sheets)",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1420,
+        700
+      ],
+      "continueOnFail": true
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "id": "rule-invalidated",
+                    "leftValue": "={{ $json.overall_status }}",
+                    "rightValue": "invalidated",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Invalidated"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "id": "rule-review",
+                    "leftValue": "={{ $json.overall_status }}",
+                    "rightValue": "review_required",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  },
+                  {
+                    "id": "rule-incomplete",
+                    "leftValue": "={{ $json.overall_status }}",
+                    "rightValue": "incomplete_data",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "or"
+              },
+              "renameOutput": true,
+              "outputKey": "Review Required"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra"
+        }
+      },
+      "id": "b1000001-0008-4000-8000-000000000008",
+      "name": "Route by Verdict Status",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        1420,
+        360
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/raj_smb~sec-factpack-mcp/run-sync-get-dataset-items",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "token",
+              "value": "={{ $env.APIFY_API_TOKEN }}"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ mode: 'filing_section', tickers: [$json.ticker], form: '10-K', section: '1A', max_chars: 12000 }) }}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "b1000001-0009-4000-8000-000000000009",
+      "name": "Fetch 10-K Item 1A Risk Factors (Apify)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1720,
+        260
+      ],
+      "continueOnFail": true
+    },
+    {
+      "parameters": {
+        "resource": "text",
+        "operation": "message",
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list"
+        },
+        "messages": {
+          "values": [
+            {
+              "role": "system",
+              "content": "You are a strict financial research summarizer. You must NEVER invent or compute new financial numbers. Cite ONLY the deterministic SEC claim verification metrics and the attached 10-K Item 1A Risk Factors excerpt. Output 3 concise bullet points explaining: (1) which exact deterministic threshold breached, (2) relevant risk factors disclosed in Item 1A, and (3) concrete follow-up questions for a human analyst. Include a clear reminder that this is research synthesis, not investment advice."
+            },
+            {
+              "role": "user",
+              "content": "={{ 'VERIFICATION REPORT:\\n' + JSON.stringify($('Run SEC Fact-Pack Actor').item.json, null, 2) + '\\n\\nLATEST 10-K ITEM 1A RISK FACTORS EXCERPT:\\n' + ($json.text || 'Item 1A excerpt unavailable.') }}"
+            }
+          ]
+        },
+        "options": {
+          "temperature": 0.2
+        }
+      },
+      "id": "b1000001-0010-4000-8000-000000000010",
+      "name": "Synthesize Grounded Breach Brief (OpenAI)",
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 1.8,
+      "position": [
+        1980,
+        260
+      ],
+      "continueOnFail": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const report = $('Run SEC Fact-Pack Actor').item.json;\nconst sectionDoc = $('Fetch 10-K Item 1A Risk Factors (Apify)').item.json || {};\nconst aiOut = $json;\nconst aiBrief = aiOut?.message?.content || aiOut?.text || aiOut?.choices?.[0]?.message?.content || 'AI synthesis skipped or unavailable; review deterministic SEC table below.';\nconst thesisName = $('Loop Over Tickers').item.json.thesis_name || `${report.ticker} Thesis`;\n\nconst statusBadge = {\n  invalidated: '#dc2626',\n  review_required: '#d97706',\n  incomplete_data: '#4b5563'\n}[report.overall_status] || '#1f2937';\n\nconst escapeHtml = (val) => String(val ?? '')\n  .replace(/&/g, '&amp;')\n  .replace(/</g, '&lt;')\n  .replace(/>/g, '&gt;')\n  .replace(/\"/g, '&quot;');\n\nconst rows = (report.results || []).map((r) => {\n  const rowBg = r.status === 'pass' ? '#f0fdf4' : (r.status === 'breach_invalidate' ? '#fef2f2' : '#fffbeb');\n  const obs = r.observed_value === null || r.observed_value === undefined ? 'N/A' : Number(r.observed_value).toFixed(4);\n  const thr = Number(r.threshold).toFixed(4);\n  const prov = r.provenance ? `${r.provenance.source || ''}${r.provenance.tag ? ' / ' + r.provenance.tag : ''}${r.provenance.filed ? ' (filed ' + r.provenance.filed + ')' : ''}` : 'N/A';\n  return `\n    <tr style=\"background:${rowBg};\">\n      <td style=\"padding:8px;border:1px solid #e5e7eb;font-family:monospace;\">${escapeHtml(r.id)}</td>\n      <td style=\"padding:8px;border:1px solid #e5e7eb;font-family:monospace;\">${escapeHtml(r.metric)}</td>\n      <td style=\"padding:8px;border:1px solid #e5e7eb;\">${escapeHtml(r.operator)} ${thr}</td>\n      <td style=\"padding:8px;border:1px solid #e5e7eb;font-weight:bold;\">${obs}</td>\n      <td style=\"padding:8px;border:1px solid #e5e7eb;font-weight:bold;\">${escapeHtml(r.status)}</td>\n      <td style=\"padding:8px;border:1px solid #e5e7eb;font-size:12px;color:#4b5563;\">${escapeHtml(prov)}</td>\n    </tr>`;\n}).join('');\n\nconst filingLink = sectionDoc.edgar_url\n  ? `<p style=\"font-size:13px;\">10-K Item 1A Source: <a href=\"${escapeHtml(sectionDoc.edgar_url)}\">${escapeHtml(sectionDoc.accession_no || 'SEC EDGAR Filing')}</a> (filed ${escapeHtml(sectionDoc.filing_date || 'N/A')})</p>`\n  : '';\n\nconst html = `\n<div style=\"font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;max-width:780px;margin:0 auto;color:#111827;\">\n  <h2 style=\"margin-bottom:4px;\">SEC Thesis Alert: ${escapeHtml(report.ticker)} — ${escapeHtml(thesisName)}</h2>\n  <p style=\"margin-top:0;color:#4b5563;font-size:14px;\">\n    Status: <span style=\"display:inline-block;padding:2px 8px;border-radius:4px;background:${statusBadge};color:#ffffff;font-weight:600;text-transform:uppercase;\">${escapeHtml(report.overall_status)}</span>\n    &nbsp;|&nbsp; As Of: <strong>${escapeHtml(report.as_of)}</strong>\n    &nbsp;|&nbsp; Fact Pack ID: <code>${escapeHtml(report.fact_pack_id)}</code>\n  </p>\n  <p style=\"font-size:14px;\">\n    Passed: <strong>${report.passed_count ?? 0}</strong> &nbsp;|&nbsp;\n    Breach (Review): <strong>${report.breached_review_count ?? 0}</strong> &nbsp;|&nbsp;\n    Breach (Invalidate): <strong>${report.breached_invalidate_count ?? 0}</strong> &nbsp;|&nbsp;\n    Unavailable: <strong>${report.unavailable_count ?? 0}</strong>\n  </p>\n  <div style=\"background:#f8fafc;border-left:4px solid ${statusBadge};padding:12px 16px;margin:14px 0;font-size:13px;white-space:pre-line;\">\n    <strong>Grounded 10-K Risk Context Brief</strong><br/>${escapeHtml(aiBrief)}\n  </div>\n  ${filingLink}\n  <table style=\"width:100%;border-collapse:collapse;font-size:13px;margin-top:12px;\">\n    <thead>\n      <tr style=\"background:#f3f4f6;text-align:left;\">\n        <th style=\"padding:8px;border:1px solid #e5e7eb;\">Claim ID</th>\n        <th style=\"padding:8px;border:1px solid #e5e7eb;\">Metric</th>\n        <th style=\"padding:8px;border:1px solid #e5e7eb;\">Rule</th>\n        <th style=\"padding:8px;border:1px solid #e5e7eb;\">Observed</th>\n        <th style=\"padding:8px;border:1px solid #e5e7eb;\">Status</th>\n        <th style=\"padding:8px;border:1px solid #e5e7eb;\">SEC Provenance</th>\n      </tr>\n    </thead>\n    <tbody>${rows}</tbody>\n  </table>\n  <p style=\"margin-top:16px;font-size:11px;color:#6b7280;border-top:1px solid #e5e7eb;padding-top:10px;\">\n    ${escapeHtml(report.disclaimer || 'Impersonal SEC EDGAR data extraction for informational and research purposes only. Not investment advice.')}\n  </p>\n</div>`;\n\nconst slackText = `:rotating_light: *SEC Thesis ${String(report.overall_status).toUpperCase()}* — *${report.ticker}* (${report.company_name})\\n` +\n  `Fact Pack: \\`${report.fact_pack_id}\\` | Passed: ${report.passed_count ?? 0} | Review: ${report.breached_review_count ?? 0} | Invalidate: ${report.breached_invalidate_count ?? 0}\\n` +\n  `\\n${String(aiBrief).slice(0, 1200)}`;\n\nreturn [{\n  json: {\n    ...report,\n    thesis_name: thesisName,\n    subject: `[SEC Thesis ${String(report.overall_status).toUpperCase()}] ${report.ticker} (${report.company_name})`,\n    html,\n    slack_text: slackText\n  }\n}];"
+      },
+      "id": "b1000001-0011-4000-8000-000000000011",
+      "name": "Format Breach Alert Email",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2240,
+        260
       ]
     },
     {
@@ -87,12 +332,12 @@
           },
           "conditions": [
             {
-              "id": "cond-overall-status",
+              "id": "cond-is-invalidated",
               "leftValue": "={{ $json.overall_status }}",
-              "rightValue": "active",
+              "rightValue": "invalidated",
               "operator": {
                 "type": "string",
-                "operation": "notEquals"
+                "operation": "equals"
               }
             }
           ],
@@ -100,27 +345,35 @@
         },
         "options": {}
       },
-      "id": "a1b2c3d4-0004-4000-8000-000000000004",
-      "name": "Filter Non-Active Theses",
+      "id": "b1000001-0012-4000-8000-000000000012",
+      "name": "Is Critical Invalidation?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1000,
-        300
+        2500,
+        260
       ]
     },
     {
       "parameters": {
-        "jsCode": "const report = $json;\nconst statusBadge = {\n  invalidated: '#dc2626',\n  review_required: '#d97706',\n  incomplete_data: '#4b5563'\n}[report.overall_status] || '#1f2937';\n\nconst escapeHtml = (val) => String(val ?? '')\n  .replace(/&/g, '&amp;')\n  .replace(/</g, '&lt;')\n  .replace(/>/g, '&gt;')\n  .replace(/\"/g, '&quot;');\n\nconst rows = (report.results || []).map((r) => {\n  const rowBg = r.status === 'pass' ? '#f0fdf4' : (r.status === 'breach_invalidate' ? '#fef2f2' : '#fffbeb');\n  const obs = r.observed_value === null || r.observed_value === undefined ? 'N/A' : Number(r.observed_value).toFixed(4);\n  const thr = Number(r.threshold).toFixed(4);\n  const prov = r.provenance ? `${r.provenance.source || ''}${r.provenance.tag ? ' / ' + r.provenance.tag : ''}${r.provenance.filed ? ' (filed ' + r.provenance.filed + ')' : ''}` : 'N/A';\n  return `\n    <tr style=\"background:${rowBg};\">\n      <td style=\"padding:8px;border:1px solid #e5e7eb;font-family:monospace;\">${escapeHtml(r.id)}</td>\n      <td style=\"padding:8px;border:1px solid #e5e7eb;font-family:monospace;\">${escapeHtml(r.metric)}</td>\n      <td style=\"padding:8px;border:1px solid #e5e7eb;\">${escapeHtml(r.operator)} ${thr}</td>\n      <td style=\"padding:8px;border:1px solid #e5e7eb;font-weight:bold;\">${obs}</td>\n      <td style=\"padding:8px;border:1px solid #e5e7eb;font-weight:bold;\">${escapeHtml(r.status)}</td>\n      <td style=\"padding:8px;border:1px solid #e5e7eb;font-size:12px;color:#4b5563;\">${escapeHtml(prov)}</td>\n    </tr>`;\n}).join('');\n\nconst html = `\n<div style=\"font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;max-width:760px;margin:0 auto;color:#111827;\">\n  <h2 style=\"margin-bottom:4px;\">SEC Thesis Alert: ${escapeHtml(report.ticker)} (${escapeHtml(report.company_name)})</h2>\n  <p style=\"margin-top:0;color:#4b5563;font-size:14px;\">\n    Status: <span style=\"display:inline-block;padding:2px 8px;border-radius:4px;background:${statusBadge};color:#ffffff;font-weight:600;text-transform:uppercase;\">${escapeHtml(report.overall_status)}</span>\n    &nbsp;|&nbsp; As Of: <strong>${escapeHtml(report.as_of)}</strong>\n    &nbsp;|&nbsp; Fact Pack ID: <code>${escapeHtml(report.fact_pack_id)}</code>\n  </p>\n  <p style=\"font-size:14px;\">\n    Passed: <strong>${report.passed_count ?? 0}</strong> &nbsp;|&nbsp;\n    Breach (Review): <strong>${report.breached_review_count ?? 0}</strong> &nbsp;|&nbsp;\n    Breach (Invalidate): <strong>${report.breached_invalidate_count ?? 0}</strong> &nbsp;|&nbsp;\n    Unavailable: <strong>${report.unavailable_count ?? 0}</strong>\n  </p>\n  <table style=\"width:100%;border-collapse:collapse;font-size:13px;margin-top:12px;\">\n    <thead>\n      <tr style=\"background:#f3f4f6;text-align:left;\">\n        <th style=\"padding:8px;border:1px solid #e5e7eb;\">Claim ID</th>\n        <th style=\"padding:8px;border:1px solid #e5e7eb;\">Metric</th>\n        <th style=\"padding:8px;border:1px solid #e5e7eb;\">Rule</th>\n        <th style=\"padding:8px;border:1px solid #e5e7eb;\">Observed</th>\n        <th style=\"padding:8px;border:1px solid #e5e7eb;\">Status</th>\n        <th style=\"padding:8px;border:1px solid #e5e7eb;\">SEC Provenance</th>\n      </tr>\n    </thead>\n    <tbody>${rows}</tbody>\n  </table>\n  <p style=\"margin-top:16px;font-size:11px;color:#6b7280;border-top:1px solid #e5e7eb;padding-top:10px;\">\n    ${escapeHtml(report.disclaimer || 'Impersonal SEC EDGAR data extraction for informational and research purposes only. Not investment advice.')}\n  </p>\n</div>`;\n\nreturn [{\n  json: {\n    ticker: report.ticker,\n    overall_status: report.overall_status,\n    subject: `[SEC Thesis ${String(report.overall_status).toUpperCase()}] ${report.ticker} (${report.company_name})`,\n    html\n  }\n}];"
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "={{ $env.SLACK_ALERT_CHANNEL_ID || 'REPLACE_WITH_SLACK_CHANNEL_ID' }}",
+          "mode": "id"
+        },
+        "text": "={{ $json.slack_text }}",
+        "otherOptions": {}
       },
-      "id": "a1b2c3d4-0005-4000-8000-000000000005",
-      "name": "Format Breach Alert Email",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
+      "id": "b1000001-0013-4000-8000-000000000013",
+      "name": "Send Urgent Alert (Slack)",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
       "position": [
-        1260,
-        240
-      ]
+        2760,
+        140
+      ],
+      "continueOnFail": true
     },
     {
       "parameters": {
@@ -141,53 +394,146 @@
         },
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ from: $env.ALERT_FROM_EMAIL || 'SEC Monitor <alerts@yourdomain.com>', to: [$env.ALERT_TO_EMAIL || 'analyst@yourdomain.com'], subject: $json.subject, html: $json.html }) }}",
+        "jsonBody": "={{ JSON.stringify({ from: $env.ALERT_FROM_EMAIL || 'SEC Monitor <alerts@yourdomain.com>', to: [$env.ALERT_TO_EMAIL || 'analyst@yourdomain.com'], subject: $('Format Breach Alert Email').item.json.subject, html: $('Format Breach Alert Email').item.json.html }) }}",
         "options": {}
       },
-      "id": "a1b2c3d4-0006-4000-8000-000000000006",
+      "id": "b1000001-0014-4000-8000-000000000014",
       "name": "Send Breach Alert (Resend)",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        1520,
-        240
+        3020,
+        260
       ]
     },
     {
       "parameters": {
-        "content": "## SEC Fact-Pack Weekly Thesis Monitor\n\n**What it does:**\n1. Runs every Monday at 08:00 via Schedule Trigger.\n2. Loops through your tickers & machine-checkable claims (`roic_5y_avg`, `fcf_margin_5y_avg`, `gross_margin_ttm`, `net_debt_to_ebitda`, etc.).\n3. Calls the **SEC Fact-Pack Apify Actor** (`raj_smb/sec-factpack-mcp`) to evaluate claims deterministically against official SEC EDGAR XBRL filings (zero LLM math hallucinations).\n4. Only sends a formatted HTML alert via **Resend** when `overall_status != active`.\n\n*Impersonal SEC EDGAR data extraction only — not investment advice.*",
-        "height": 260,
-        "width": 440,
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $env.WATCHLIST_SHEET_ID || 'REPLACE_WITH_GOOGLE_SHEET_ID' }}",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Audit_Ledger",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "audited_at": "={{ $now.toISO() }}",
+            "ticker": "={{ $('Run SEC Fact-Pack Actor').item.json.ticker }}",
+            "company_name": "={{ $('Run SEC Fact-Pack Actor').item.json.company_name }}",
+            "overall_status": "={{ $('Run SEC Fact-Pack Actor').item.json.overall_status }}",
+            "fact_pack_id": "={{ $('Run SEC Fact-Pack Actor').item.json.fact_pack_id }}",
+            "as_of": "={{ $('Run SEC Fact-Pack Actor').item.json.as_of }}",
+            "passed_count": "={{ $('Run SEC Fact-Pack Actor').item.json.passed_count }}",
+            "review_count": "={{ $('Run SEC Fact-Pack Actor').item.json.breached_review_count }}",
+            "invalidate_count": "={{ $('Run SEC Fact-Pack Actor').item.json.breached_invalidate_count }}"
+          }
+        },
+        "options": {}
+      },
+      "id": "b1000001-0015-4000-8000-000000000015",
+      "name": "Append Audit Result (Google Sheets)",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        3280,
+        440
+      ],
+      "continueOnFail": true
+    },
+    {
+      "parameters": {
+        "content": "## 1. Schedule & Watchlist Ingestion\n\n- Runs every **Monday at 08:00** (or on demand via Manual Trigger).\n- Reads your tickers and JSON claim rules from a **Google Sheets** `Watchlist` tab (columns: `ticker`, `thesis_name`, `claims_json`, `active`).\n- Includes a built-in 2-company fallback (`AAPL`, `MSFT`) so you can test immediately before wiring Google Sheets.\n- Loops one ticker at a time via **Split In Batches**.",
+        "height": 240,
+        "width": 540,
         "color": 4
       },
-      "id": "a1b2c3d4-0007-4000-8000-000000000007",
-      "name": "Overview Note",
+      "id": "b1000001-0016-4000-8000-000000000016",
+      "name": "Stage 1 Note",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        240,
+        180,
+        60
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 2. Deterministic SEC EDGAR Audit & Error Capture\n\n- Calls the **SEC Fact-Pack Apify Actor** (`raj_smb/sec-factpack-mcp`) to evaluate every claim deterministically against official SEC EDGAR XBRL filings (zero LLM math).\n- Any network/API error is captured on the error branch and logged to `Audit_Errors` in Google Sheets without halting the rest of your watchlist.\n- Routes outcomes into **Invalidated**, **Review Required**, or **Active**.",
+        "height": 240,
+        "width": 520,
+        "color": 5
+      },
+      "id": "b1000001-0017-4000-8000-000000000017",
+      "name": "Stage 2 Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1060,
+        60
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 3. Automated 10-K Risk Context & Grounded AI Brief\n\n- **Runs ONLY when a thesis breaches** (saves tokens & API spend on healthy holdings).\n- Pulls the company's latest **10-K Item 1A Risk Factors** via `raj_smb/sec-factpack-mcp`.\n- Feeds ONLY the deterministic Fact Pack numbers + Item 1A excerpt to OpenAI (`temperature: 0.2`) to draft a 3-bullet grounded breach memo.",
+        "height": 220,
+        "width": 660,
+        "color": 3
+      },
+      "id": "b1000001-0018-4000-8000-000000000018",
+      "name": "Stage 3 Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1720,
         10
       ]
     },
     {
       "parameters": {
-        "content": "## Quick Setup (2 Minutes)\n\nSet these 4 n8n environment variables before activating:\n- `APIFY_API_TOKEN` — From Apify Console -> Settings -> API & Integrations\n- `RESEND_API_KEY` — From Resend Dashboard -> API Keys\n- `ALERT_FROM_EMAIL` — Verified sender (e.g. `SEC Monitor <alerts@yourdomain.com>`)\n- `ALERT_TO_EMAIL` — Recipient email for breach alerts\n\nEdit your tickers and thresholds inside **Watchlist Config**.",
-        "height": 240,
-        "width": 440,
+        "content": "## 4. Escalation & Versioned Audit Ledger\n\n- **Invalidated** theses trigger an urgent **Slack** alert AND a formatted **Resend** HTML provenance email.\n- **Review Required** theses send the Resend HTML report.\n- **Every audited ticker** (including healthy `active` names) is appended to the `Audit_Ledger` tab in Google Sheets with its content-addressed `fact_pack_id`.\n\n**Env vars needed:** `APIFY_API_TOKEN`, `RESEND_API_KEY`, `ALERT_FROM_EMAIL`, `ALERT_TO_EMAIL`, `WATCHLIST_SHEET_ID`, `SLACK_ALERT_CHANNEL_ID`.\n*Impersonal SEC EDGAR research automation only — not investment advice.*",
+        "height": 260,
+        "width": 640,
         "color": 6
       },
-      "id": "a1b2c3d4-0008-4000-8000-000000000008",
-      "name": "Setup Instructions",
+      "id": "b1000001-0019-4000-8000-000000000019",
+      "name": "Stage 4 Note",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        740,
-        10
+        2540,
+        560
       ]
     }
   ],
   "connections": {
     "Weekly Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Read Watchlist (Google Sheets)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Manual Run Trigger": {
+      "main": [
+        [
+          {
+            "node": "Read Watchlist (Google Sheets)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Watchlist (Google Sheets)": {
       "main": [
         [
           {
@@ -202,6 +548,18 @@
       "main": [
         [
           {
+            "node": "Loop Over Tickers",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Tickers": {
+      "main": [
+        [],
+        [
+          {
             "node": "Run SEC Fact-Pack Actor",
             "type": "main",
             "index": 0
@@ -213,14 +571,68 @@
       "main": [
         [
           {
-            "node": "Filter Non-Active Theses",
+            "node": "Route by Verdict Status",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log Failed Audit (Google Sheets)",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Filter Non-Active Theses": {
+    "Log Failed Audit (Google Sheets)": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Tickers",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route by Verdict Status": {
+      "main": [
+        [
+          {
+            "node": "Fetch 10-K Item 1A Risk Factors (Apify)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Fetch 10-K Item 1A Risk Factors (Apify)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Append Audit Result (Google Sheets)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch 10-K Item 1A Risk Factors (Apify)": {
+      "main": [
+        [
+          {
+            "node": "Synthesize Grounded Breach Brief (OpenAI)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Synthesize Grounded Breach Brief (OpenAI)": {
       "main": [
         [
           {
@@ -228,15 +640,65 @@
             "type": "main",
             "index": 0
           }
-        ],
-        []
+        ]
       ]
     },
     "Format Breach Alert Email": {
       "main": [
         [
           {
+            "node": "Is Critical Invalidation?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Critical Invalidation?": {
+      "main": [
+        [
+          {
+            "node": "Send Urgent Alert (Slack)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
             "node": "Send Breach Alert (Resend)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Urgent Alert (Slack)": {
+      "main": [
+        [
+          {
+            "node": "Send Breach Alert (Resend)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Breach Alert (Resend)": {
+      "main": [
+        [
+          {
+            "node": "Append Audit Result (Google Sheets)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append Audit Result (Google Sheets)": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Tickers",
             "type": "main",
             "index": 0
           }
@@ -248,6 +710,6 @@
   "settings": {
     "executionOrder": "v1"
   },
-  "versionId": "00000000-0000-4000-8000-000000000001",
+  "versionId": "00000000-0000-4000-8000-000000000002",
   "pinData": {}
 }
