@@ -1,8 +1,13 @@
 # SEC Fact-Pack MCP Server & Apify Actor (`sec-factpack-mcp`)
 
+[![sec-factpack-mcp MCP server](https://glama.ai/mcp/servers/rajsrinivasan-ai/sec-factpack-mcp/badges/score.svg)](https://glama.ai/mcp/servers/rajsrinivasan-ai/sec-factpack-mcp)
+
 **Deterministic SEC EDGAR financial Fact Packs, Reverse-DCF implied growth, falsifiable thesis monitoring, and 10-K/10-Q section extraction — built for AI agents (MCP) and automated research pipelines (Apify Batch & REST).**
 
 > **Zero LLM math. Zero hallucinated margins. Full SEC XBRL provenance on every number.**
+
+### Try Online on Glama
+Browse all 5 tools, inspect the server's quality score, or test it directly in your browser using [MCP Inspector](https://glama.ai/mcp/inspector) via the [Glama MCP server listing](https://glama.ai/mcp/servers/rajsrinivasan-ai/sec-factpack-mcp).
 
 ---
 
