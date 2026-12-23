@@ -42,7 +42,7 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "https://api.apify.com/v2/acts/YOUR_APIFY_USERNAME~sec-factpack-mcp/run-sync-get-dataset-items",
+        "url": "https://api.apify.com/v2/acts/raj_smb~sec-factpack-mcp/run-sync-get-dataset-items",
         "sendQuery": true,
         "queryParameters": {
           "parameters": [

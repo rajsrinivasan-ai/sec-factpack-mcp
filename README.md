@@ -39,7 +39,7 @@ Ask an LLM directly for Apple's 5-year average ROIC, Net Debt / EBITDA, or FCF m
 Your Apify Standby Streamable HTTP MCP endpoint is:
 
 ```text
-https://<YOUR_APIFY_ACTOR_STANDBY_URL>/mcp
+https://raj-smb--sec-factpack-mcp.apify.actor/mcp
 ```
 
 Authenticate using your Apify API token via `Authorization: Bearer <APIFY_API_TOKEN>`.
@@ -56,7 +56,7 @@ Add to your `claude_desktop_config.json`:
       "args": [
         "-y",
         "mcp-remote",
-        "https://<YOUR_APIFY_ACTOR_STANDBY_URL>/mcp",
+        "https://raj-smb--sec-factpack-mcp.apify.actor/mcp",
         "--header",
         "Authorization: Bearer ${APIFY_API_TOKEN}"
       ],
@@ -76,7 +76,7 @@ Add to `.cursor/mcp.json` (project) or `~/.cursor/mcp.json` (global):
 {
   "mcpServers": {
     "sec-factpack": {
-      "url": "https://<YOUR_APIFY_ACTOR_STANDBY_URL>/mcp",
+      "url": "https://raj-smb--sec-factpack-mcp.apify.actor/mcp",
       "headers": {
         "Authorization": "Bearer apify_api_YOUR_TOKEN_HERE"
       }
@@ -88,7 +88,7 @@ Add to `.cursor/mcp.json` (project) or `~/.cursor/mcp.json` (global):
 ### 3. n8n MCP Client & Weekly Thesis Monitor Workflow
 
 **Option A — Live AI Agent (n8n MCP Client Tool node):**
-- **SSE / Streamable HTTP Endpoint:** `https://<YOUR_APIFY_ACTOR_STANDBY_URL>/mcp`
+- **SSE / Streamable HTTP Endpoint:** `https://raj-smb--sec-factpack-mcp.apify.actor/mcp`
 - **Authentication:** Header Auth → `Authorization: Bearer apify_api_YOUR_TOKEN_HERE`
 
 **Option B — Automated Weekly Thesis Breach Alerts (Resend Email):**
@@ -103,7 +103,7 @@ Run the Actor synchronously and fetch the dataset items directly via `curl`:
 ### Generate a Company Fact Pack with Reverse-DCF
 
 ```bash
-curl -X POST "https://api.apify.com/v2/acts/YOUR_USERNAME~sec-factpack-mcp/run-sync-get-dataset-items?token=${APIFY_API_TOKEN}" \
+curl -X POST "https://api.apify.com/v2/acts/raj_smb~sec-factpack-mcp/run-sync-get-dataset-items?token=${APIFY_API_TOKEN}" \
   -H "Content-Type: application/json" \
   -d '{
     "mode": "fact_pack",
@@ -117,7 +117,7 @@ curl -X POST "https://api.apify.com/v2/acts/YOUR_USERNAME~sec-factpack-mcp/run-s
 ### Verify Falsifiable Thesis Claims
 
 ```bash
-curl -X POST "https://api.apify.com/v2/acts/YOUR_USERNAME~sec-factpack-mcp/run-sync-get-dataset-items?token=${APIFY_API_TOKEN}" \
+curl -X POST "https://api.apify.com/v2/acts/raj_smb~sec-factpack-mcp/run-sync-get-dataset-items?token=${APIFY_API_TOKEN}" \
   -H "Content-Type: application/json" \
   -d '{
     "mode": "verify_claims",
@@ -148,7 +148,7 @@ curl -X POST "https://api.apify.com/v2/acts/YOUR_USERNAME~sec-factpack-mcp/run-s
 ### Compare Multiple Companies
 
 ```bash
-curl -X POST "https://api.apify.com/v2/acts/YOUR_USERNAME~sec-factpack-mcp/run-sync-get-dataset-items?token=${APIFY_API_TOKEN}" \
+curl -X POST "https://api.apify.com/v2/acts/raj_smb~sec-factpack-mcp/run-sync-get-dataset-items?token=${APIFY_API_TOKEN}" \
   -H "Content-Type: application/json" \
   -d '{
     "mode": "compare_companies",
