@@ -3,6 +3,101 @@
   "nodes": [
     {
       "parameters": {
+        "content": "# Automated SEC Financial Thesis Monitor\n\nAudit your public-equity watchlist automatically every Monday against live **SEC EDGAR XBRL** filings with zero LLM arithmetic hallucinations.\n\n## Who Is This For?\nFundamental analysts, quantitative researchers, and portfolio teams who track machine-checkable thesis rules (e.g., `roic_5y_avg >= 0.25`, `net_debt_to_ebitda <= 1.5`) and want automatic 10-K risk context whenever a rule breaches.\n\n## How It Works\n1. Reads active tickers and JSON claim rules from **Google Sheets** (with a built-in 2-ticker fallback for instant testing).\n2. Evaluates each ticker deterministically via **SEC Fact-Pack MCP** on Apify (`raj_smb/sec-factpack-mcp`).\n3. Logs any API/network errors to `Audit_Errors` without stopping the batch.\n4. **On breach only:** extracts the latest **10-K Item 1A Risk Factors** and drafts a grounded 3-bullet OpenAI brief citing only deterministic SEC figures.\n5. Escalates **Invalidated** theses to **Slack + Resend Email**, sends **Review Required** reports via **Resend**, and appends every run (`fact_pack_id`) to `Audit_Ledger`.\n\n## Setup Checklist\n- **Credentials:** Google Sheets OAuth2, OpenAI API, Slack OAuth2\n- **Env Vars:** `APIFY_API_TOKEN`, `RESEND_API_KEY`, `ALERT_FROM_EMAIL`, `ALERT_TO_EMAIL`, `WATCHLIST_SHEET_ID`, `SLACK_ALERT_CHANNEL_ID`\n- **Sheet Tabs:** `Watchlist` (`ticker`, `thesis_name`, `claims_json`, `active`), `Audit_Ledger`, `Audit_Errors`\n\n> *Impersonal SEC EDGAR data extraction and research automation only — not investment advice.*",
+        "height": 740,
+        "width": 460
+      },
+      "id": "b1000001-0020-4000-8000-000000000020",
+      "name": "Sticky Note — Overview & Setup",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -440,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 1. Trigger & Watchlist Ingestion\nRuns every **Monday at 08:00** (or on demand via Manual Trigger), reads active rows from the Google Sheets `Watchlist` tab (falling back to a built-in `AAPL` / `MSFT` demo set if unconfigured), validates claim JSON, and loops **1 ticker per batch**.",
+        "height": 540,
+        "width": 880,
+        "color": 5
+      },
+      "id": "b1000001-0016-4000-8000-000000000016",
+      "name": "Sticky Note — Stage 1 Ingestion",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        80,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 2. Deterministic SEC XBRL Audit & Verdict Routing\nCalls **`raj_smb/sec-factpack-mcp`** (`verify_claims`) against official SEC EDGAR XBRL filings with point-in-time provenance, then routes each ticker into **Invalidated**, **Review Required**, or **Active**.",
+        "height": 420,
+        "width": 600,
+        "color": 4
+      },
+      "id": "b1000001-0017-4000-8000-000000000017",
+      "name": "Sticky Note — Stage 2 SEC Audit",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1020,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Error Handling — Failed Audits\nCaptures transient HTTP, ticker, or upstream SEC errors on the error output branch, appends them to the `Audit_Errors` sheet, and safely resumes the batch loop.",
+        "height": 280,
+        "width": 600,
+        "color": 3
+      },
+      "id": "b1000001-0021-4000-8000-000000000021",
+      "name": "Sticky Note — Error Handling",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1020,
+        540
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 3. Breach-Only 10-K Item 1A Risk Deep-Dive & Grounded AI Brief\nTriggered **only when a claim breaches** (keeps healthy runs zero-LLM-cost). Pulls the latest **10-K Item 1A Risk Factors** via Apify, synthesizes a grounded 3-bullet OpenAI memo (`temperature: 0.2`), and formats an HTML provenance table + Slack payload.",
+        "height": 420,
+        "width": 820,
+        "color": 2
+      },
+      "id": "b1000001-0018-4000-8000-000000000018",
+      "name": "Sticky Note — Stage 3 Breach Deep-Dive",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1680,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 4. Escalation & Versioned Audit Ledger\n- **Invalidated:** Sends urgent **Slack** alert + **Resend** HTML provenance email.\n- **Review Required:** Sends **Resend** HTML report.\n- **All Outcomes (including Active):** Appends timestamped `fact_pack_id` & counts to `Audit_Ledger` in Google Sheets, then loops to the next ticker.",
+        "height": 640,
+        "width": 960,
+        "color": 6
+      },
+      "id": "b1000001-0019-4000-8000-000000000019",
+      "name": "Sticky Note — Stage 4 Alerts & Ledger",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2560,
+        80
+      ]
+    },
+    {
+      "parameters": {
         "rule": {
           "interval": [
             {
@@ -22,8 +117,8 @@
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
       "position": [
-        180,
-        360
+        140,
+        320
       ]
     },
     {
@@ -33,8 +128,8 @@
       "type": "n8n-nodes-base.manualTrigger",
       "typeVersion": 1,
       "position": [
-        180,
-        540
+        140,
+        480
       ]
     },
     {
@@ -42,7 +137,7 @@
         "operation": "read",
         "documentId": {
           "__rl": true,
-          "value": "={{ $env.WATCHLIST_SHEET_ID || 'REPLACE_WITH_GOOGLE_SHEET_ID' }}",
+          "value": "={{ $env.WATCHLIST_SHEET_ID || 'YOUR_GOOGLE_SHEET_ID' }}",
           "mode": "id"
         },
         "sheetName": {
@@ -57,8 +152,8 @@
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
       "position": [
-        420,
-        440
+        380,
+        400
       ],
       "continueOnFail": true
     },
@@ -71,8 +166,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        660,
-        440
+        600,
+        400
       ]
     },
     {
@@ -85,8 +180,8 @@
       "type": "n8n-nodes-base.splitInBatches",
       "typeVersion": 3,
       "position": [
-        900,
-        440
+        820,
+        400
       ]
     },
     {
@@ -123,8 +218,8 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        1160,
-        440
+        1120,
+        340
       ],
       "onError": "continueErrorOutput"
     },
@@ -133,7 +228,7 @@
         "operation": "append",
         "documentId": {
           "__rl": true,
-          "value": "={{ $env.WATCHLIST_SHEET_ID || 'REPLACE_WITH_GOOGLE_SHEET_ID' }}",
+          "value": "={{ $env.WATCHLIST_SHEET_ID || 'YOUR_GOOGLE_SHEET_ID' }}",
           "mode": "id"
         },
         "sheetName": {
@@ -156,7 +251,7 @@
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
       "position": [
-        1420,
+        1300,
         700
       ],
       "continueOnFail": true
@@ -232,7 +327,7 @@
       "typeVersion": 3.2,
       "position": [
         1420,
-        360
+        340
       ]
     },
     {
@@ -269,8 +364,8 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        1720,
-        260
+        1760,
+        340
       ],
       "continueOnFail": true
     },
@@ -304,8 +399,8 @@
       "type": "@n8n/n8n-nodes-langchain.openAi",
       "typeVersion": 1.8,
       "position": [
-        1980,
-        260
+        2020,
+        340
       ],
       "continueOnFail": true
     },
@@ -318,8 +413,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2240,
-        260
+        2280,
+        340
       ]
     },
     {
@@ -350,8 +445,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        2500,
-        260
+        2640,
+        340
       ]
     },
     {
@@ -359,7 +454,7 @@
         "select": "channel",
         "channelId": {
           "__rl": true,
-          "value": "={{ $env.SLACK_ALERT_CHANNEL_ID || 'REPLACE_WITH_SLACK_CHANNEL_ID' }}",
+          "value": "={{ $env.SLACK_ALERT_CHANNEL_ID || 'YOUR_SLACK_CHANNEL_ID' }}",
           "mode": "id"
         },
         "text": "={{ $json.slack_text }}",
@@ -370,8 +465,8 @@
       "type": "n8n-nodes-base.slack",
       "typeVersion": 2.2,
       "position": [
-        2760,
-        140
+        2900,
+        280
       ],
       "continueOnFail": true
     },
@@ -394,7 +489,7 @@
         },
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ from: $env.ALERT_FROM_EMAIL || 'SEC Monitor <alerts@yourdomain.com>', to: [$env.ALERT_TO_EMAIL || 'analyst@yourdomain.com'], subject: $('Format Breach Alert Email').item.json.subject, html: $('Format Breach Alert Email').item.json.html }) }}",
+        "jsonBody": "={{ JSON.stringify({ from: $env.ALERT_FROM_EMAIL || 'YOUR_VERIFIED_SENDER_EMAIL', to: [$env.ALERT_TO_EMAIL || 'YOUR_RECIPIENT_EMAIL'], subject: $('Format Breach Alert Email').item.json.subject, html: $('Format Breach Alert Email').item.json.html }) }}",
         "options": {}
       },
       "id": "b1000001-0014-4000-8000-000000000014",
@@ -402,8 +497,8 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        3020,
-        260
+        3140,
+        360
       ]
     },
     {
@@ -411,7 +506,7 @@
         "operation": "append",
         "documentId": {
           "__rl": true,
-          "value": "={{ $env.WATCHLIST_SHEET_ID || 'REPLACE_WITH_GOOGLE_SHEET_ID' }}",
+          "value": "={{ $env.WATCHLIST_SHEET_ID || 'YOUR_GOOGLE_SHEET_ID' }}",
           "mode": "id"
         },
         "sheetName": {
@@ -440,74 +535,10 @@
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
       "position": [
-        3280,
-        440
+        3360,
+        540
       ],
       "continueOnFail": true
-    },
-    {
-      "parameters": {
-        "content": "## 1. Schedule & Watchlist Ingestion\n\n- Runs every **Monday at 08:00** (or on demand via Manual Trigger).\n- Reads your tickers and JSON claim rules from a **Google Sheets** `Watchlist` tab (columns: `ticker`, `thesis_name`, `claims_json`, `active`).\n- Includes a built-in 2-company fallback (`AAPL`, `MSFT`) so you can test immediately before wiring Google Sheets.\n- Loops one ticker at a time via **Split In Batches**.",
-        "height": 240,
-        "width": 540,
-        "color": 4
-      },
-      "id": "b1000001-0016-4000-8000-000000000016",
-      "name": "Stage 1 Note",
-      "type": "n8n-nodes-base.stickyNote",
-      "typeVersion": 1,
-      "position": [
-        180,
-        60
-      ]
-    },
-    {
-      "parameters": {
-        "content": "## 2. Deterministic SEC EDGAR Audit & Error Capture\n\n- Calls the **SEC Fact-Pack Apify Actor** (`raj_smb/sec-factpack-mcp`) to evaluate every claim deterministically against official SEC EDGAR XBRL filings (zero LLM math).\n- Any network/API error is captured on the error branch and logged to `Audit_Errors` in Google Sheets without halting the rest of your watchlist.\n- Routes outcomes into **Invalidated**, **Review Required**, or **Active**.",
-        "height": 240,
-        "width": 520,
-        "color": 5
-      },
-      "id": "b1000001-0017-4000-8000-000000000017",
-      "name": "Stage 2 Note",
-      "type": "n8n-nodes-base.stickyNote",
-      "typeVersion": 1,
-      "position": [
-        1060,
-        60
-      ]
-    },
-    {
-      "parameters": {
-        "content": "## 3. Automated 10-K Risk Context & Grounded AI Brief\n\n- **Runs ONLY when a thesis breaches** (saves tokens & API spend on healthy holdings).\n- Pulls the company's latest **10-K Item 1A Risk Factors** via `raj_smb/sec-factpack-mcp`.\n- Feeds ONLY the deterministic Fact Pack numbers + Item 1A excerpt to OpenAI (`temperature: 0.2`) to draft a 3-bullet grounded breach memo.",
-        "height": 220,
-        "width": 660,
-        "color": 3
-      },
-      "id": "b1000001-0018-4000-8000-000000000018",
-      "name": "Stage 3 Note",
-      "type": "n8n-nodes-base.stickyNote",
-      "typeVersion": 1,
-      "position": [
-        1720,
-        10
-      ]
-    },
-    {
-      "parameters": {
-        "content": "## 4. Escalation & Versioned Audit Ledger\n\n- **Invalidated** theses trigger an urgent **Slack** alert AND a formatted **Resend** HTML provenance email.\n- **Review Required** theses send the Resend HTML report.\n- **Every audited ticker** (including healthy `active` names) is appended to the `Audit_Ledger` tab in Google Sheets with its content-addressed `fact_pack_id`.\n\n**Env vars needed:** `APIFY_API_TOKEN`, `RESEND_API_KEY`, `ALERT_FROM_EMAIL`, `ALERT_TO_EMAIL`, `WATCHLIST_SHEET_ID`, `SLACK_ALERT_CHANNEL_ID`.\n*Impersonal SEC EDGAR research automation only — not investment advice.*",
-        "height": 260,
-        "width": 640,
-        "color": 6
-      },
-      "id": "b1000001-0019-4000-8000-000000000019",
-      "name": "Stage 4 Note",
-      "type": "n8n-nodes-base.stickyNote",
-      "typeVersion": 1,
-      "position": [
-        2540,
-        560
-      ]
     }
   ],
   "connections": {
@@ -710,6 +741,6 @@
   "settings": {
     "executionOrder": "v1"
   },
-  "versionId": "00000000-0000-4000-8000-000000000002",
+  "versionId": "00000000-0000-4000-8000-000000000003",
   "pinData": {}
 }
